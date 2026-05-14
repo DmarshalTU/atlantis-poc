@@ -1,0 +1,87 @@
+name: atlantis-poc
+
+networks:
+  atlantis-poc:
+    driver: bridge
+
+volumes:
+  gitea-data:
+  atlantis-data:
+
+services:
+  gitea:
+    image: gitea/gitea:1.22.3
+    container_name: atlantis-gitea
+    restart: unless-stopped
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__server__ROOT_URL: "http://gitea:3000"
+      GITEA__server__DOMAIN: "gitea"
+      GITEA__server__HTTP_PORT: "3000"
+      GITEA__server__DISABLE_SSH: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__database__DB_TYPE: "sqlite3"
+      # Allow webhook delivery to any host on the docker network
+      GITEA__webhook__ALLOWED_HOST_LIST: "*"
+    volumes:
+      - gitea-data:/data
+    ports:
+      - "3000:3000"
+    networks:
+      - atlantis-poc
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/v1/version"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  atlantis:
+    build:
+      context: .
+    image: atlantis-localstack:latest
+    container_name: atlantis-server
+    restart: unless-stopped
+    depends_on:
+      gitea:
+        condition: service_healthy
+    environment:
+      ATLANTIS_GITEA_USER: ${ATLANTIS_GITEA_USER:-atlantis-bot}
+      ATLANTIS_GITEA_TOKEN: ${ATLANTIS_GITEA_TOKEN:-}
+      ATLANTIS_GITEA_WEBHOOK_SECRET: ${ATLANTIS_GITEA_WEBHOOK_SECRET:-}
+      ATLANTIS_GITEA_BASE_URL: "http://gitea:3000"
+      ATLANTIS_REPO_ALLOWLIST: "gitea/*"
+      ATLANTIS_ATLANTIS_URL: "http://atlantis:4141"
+      ATLANTIS_REPO_CONFIG_JSON: |
+        {
+          "repos": [
+            {
+              "id": "/.*/",
+              "allowed_overrides": ["workflow", "apply_requirements", "delete_source_branch_on_merge", "repo_locking"],
+              "allow_custom_workflows": true
+            }
+          ]
+        }
+      ATLANTIS_WRITE_GIT_CREDS: "true"
+      ATLANTIS_AUTOMERGE: "false"
+      ATLANTIS_LOG_LEVEL: "info"
+      ATLANTIS_DEFAULT_TF_VERSION: "1.9.8"
+      # LocalStack reachable via the host gateway.
+      # tflocal uses a separate S3_HOSTNAME for S3 endpoints (defaults to
+      # s3.localhost.localstack.cloud which resolves to 127.0.0.1 - not
+      # routable from inside the Atlantis container).
+      LOCALSTACK_HOSTNAME: "host.docker.internal"
+      S3_HOSTNAME: "host.docker.internal"
+      EDGE_PORT: "4566"
+      AWS_ACCESS_KEY_ID: "test"
+      AWS_SECRET_ACCESS_KEY: "test"
+      AWS_DEFAULT_REGION: "us-east-1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "4141:4141"
+    volumes:
+      - atlantis-data:/atlantis
+    networks:
+      - atlantis-poc

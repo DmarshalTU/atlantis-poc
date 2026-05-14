@@ -1,0 +1,17 @@
+# QA mirror of the dev services manifest.
+#
+# Promotion workflow: a dev opens a PR copying their dev entry into here,
+# possibly with QA-specific overrides (larger instance type, versioning on, ...).
+# Atlantis will refuse to auto-apply this env - it requires a human approval.
+
+buckets:
+  app:
+    versioning: false
+  logs:
+    versioning: true
+  media:
+    versioning: true
+
+servers:
+  app:
+    instance_type: t3.small

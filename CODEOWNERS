@@ -1,0 +1,28 @@
+# Platform-owned: anything that's not a service manifest.
+# Devs can open PRs against modules/ and root configs, but they require
+# platform-team review before merging.
+#
+# When this repo lives in Gitea/GitHub, branch protection should enforce
+# CODEOWNERS reviews on these paths.
+
+# Modules are platform's contract with consumers. Off-limits to devs.
+/infra/modules/                 @platform-team
+
+# Root env configs wire the modules together. Off-limits to devs.
+/infra/envs/dev/main.tf         @platform-team
+/infra/envs/dev/providers.tf    @platform-team
+/infra/envs/dev/variables.tf    @platform-team
+/infra/envs/dev/outputs.tf      @platform-team
+/infra/envs/qa/main.tf          @platform-team
+/infra/envs/qa/providers.tf     @platform-team
+/infra/envs/qa/variables.tf     @platform-team
+/infra/envs/qa/outputs.tf       @platform-team
+
+# Atlantis + tooling.
+/atlantis.yaml                  @platform-team
+/atlantis/                      @platform-team
+/infra/Makefile                 @platform-team
+/CODEOWNERS                     @platform-team
+
+# Dev-owned: anything under services/ is theirs to edit.
+# (No ownership entry == no required review)

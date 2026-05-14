@@ -1,0 +1,54 @@
+version: 3
+automerge: false
+delete_source_branch_on_merge: false
+parallel_plan: true
+parallel_apply: false
+
+projects:
+  - name: dev
+    dir: infra/envs/dev
+    workspace: default
+    workflow: tflocal-dev
+    autoplan:
+      enabled: true
+      when_modified:
+        - "**/*.tf"
+        - "**/*.yaml"
+        - "../../modules/**/*.tf"
+    # dev is the developer's sandbox: any merged PR auto-applies.
+    apply_requirements:
+      - mergeable
+
+  - name: qa
+    dir: infra/envs/qa
+    workspace: default
+    workflow: tflocal-qa
+    autoplan:
+      enabled: true
+      when_modified:
+        - "**/*.tf"
+        - "**/*.yaml"
+        - "../../modules/**/*.tf"
+    # qa requires platform-team review before apply.
+    apply_requirements:
+      - approved
+      - mergeable
+
+workflows:
+  tflocal-dev:
+    plan:
+      steps:
+        - run: tflocal init -input=false -no-color
+        - run: tflocal plan -input=false -no-color -out=$PLANFILE
+    apply:
+      steps:
+        - run: tflocal apply -input=false -no-color $PLANFILE
+
+  tflocal-qa:
+    plan:
+      steps:
+        - run: tflocal init -input=false -no-color
+        - run: tflocal plan -input=false -no-color -out=$PLANFILE
+    apply:
+      steps:
+        - run: tflocal apply -input=false -no-color $PLANFILE

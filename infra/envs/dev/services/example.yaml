@@ -1,0 +1,20 @@
+# Dev-owned manifest for the "dev" environment.
+#
+# Devs add/remove entries here. Keys are the resource's logical name -
+# they are stable, so inserting a new entry anywhere in the file does
+# NOT cause Terraform to recreate the others.
+#
+# Allowed top-level keys: buckets, servers.
+# Promotion to qa is a copy of the same shape to envs/qa/services/.
+
+buckets:
+  app:
+    versioning: false
+  logs:
+    versioning: true
+  media:
+    versioning: true
+
+servers:
+  app:
+    instance_type: t3.micro

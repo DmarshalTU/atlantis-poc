@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Atlantis stack
+atlantis/.env
+atlantis/.env.bak
+
+# Terraform
+# Note: .terraform.lock.hcl SHOULD be committed (provider version pinning).
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
